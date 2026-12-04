@@ -3,7 +3,13 @@ import json, glob, collections, sys
 from pathlib import Path
 import numpy as np
 
-R = Path(__file__).resolve().parents[3] / "results/binding_followup/runs"
+# Usage: python3 aggregate.py [RESULTS_DIR]  (default $BINDING_RESULTS or results/binding_followup).
+# Reads RESULTS_DIR/runs/c*_conv.json and writes SUMMARY_TABLES.md and summary.json to RESULTS_DIR,
+# outside runs/, so summarize.py never mistakes them for run files.
+import os
+OUTDIR = Path(sys.argv[1] if len(sys.argv) > 1 else
+              os.environ.get("BINDING_RESULTS", Path(__file__).resolve().parents[3] / "results/binding_followup"))
+R = OUTDIR / "runs"
 runs = [json.loads(Path(p).read_text()) for p in sorted(glob.glob(str(R / "c*_conv.json")))]
 groups = collections.defaultdict(list)
 for r in runs:
@@ -75,7 +81,7 @@ for key in sorted(groups):
     lines.append(f"| {c} | {m} | {'role' if role else 'shared'} | {f('cos_AB_A')} | {f('cos_AB_B')} | {f('cos_AB_sum')} | {f('cos_AB_unrelated')} | "
                  f"{f('cos_AB_BA')} | {f('lin_R2')} | {f('lin_alpha')} | {f('lin_beta')} | {f('lin_R2_unrelated_control')} | {f('norm_ratio_AB_over_A')} |")
 
-(R / "SUMMARY_TABLES.md").write_text("\n".join(lines) + "\n")
-(R / "summary.json").write_text(json.dumps(out, indent=1, default=float))
+(OUTDIR / "SUMMARY_TABLES.md").write_text("\n".join(lines) + "\n")
+(OUTDIR / "summary.json").write_text(json.dumps(out, indent=1, default=float))
 print("\n".join(lines))
 print(f"\n{len(runs)} runs aggregated", file=sys.stderr)

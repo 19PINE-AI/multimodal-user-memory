@@ -29,7 +29,9 @@ import code_memory as cm  # noqa: E402
 
 DEVICE = "cuda"
 MODEL_ID = "Qwen/Qwen2.5-1.5B-Instruct"
-OUT = Path(os.environ.get("BINDING_OUT", _REPO / "results/binding_followup/runs"))
+# Analysis JSONs. The published study results live in results/binding_followup/runs and are never
+# written by default; a rerun goes to results/binding_followup_rerun/runs unless BINDING_OUT says otherwise.
+OUT = Path(os.environ.get("BINDING_OUT", _REPO / "results/binding_followup_rerun/runs"))
 CK = Path(os.environ.get("BINDING_CKPT", _REPO / "runs/binding_followup"))  # *.pt, gitignored
 log = logging.getLogger("t3")
 A = cm.ALPHANUM

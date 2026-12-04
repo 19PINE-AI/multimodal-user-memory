@@ -77,7 +77,8 @@ bank.V = torch.cat([bank.V, v[None]])
 - **Text and perceptual memory compose.** Perceptual identity belongs in the
   parametric bank; exact facts remain in a text store. The combined agent can
   recognize a returning user and retrieve what it knows about them.
-- **Exact facts are limited by binding, not storage.** In a latent of 16 soft
+- **Exact facts are limited mainly by binding, not storage** (for two codes;
+  three long codes also lose storage, see below). In a latent of 16 soft
   tokens, the collapse from one code (0.87) to two (0.06) seen at 3,000 training
   steps is mostly undertraining. Trained past the plateau (seeds 42 / 43), a
   shared latent recalls two codes at 0.555 / 0.400 (LoRA rank 32) or 0.715 / 0.711
@@ -88,7 +89,8 @@ bank.V = torch.cat([bank.V, v[None]])
   guarantee binding. Shared latents can also split into per-item tokens on their
   own (both rank-16 runs, and one rank-32 run with 8-character codes); those store
   both codes but still swap them. Over code lengths 2/4/6/8 (seed 42, rank 32),
-  three codes fall from 0.604 to 0.088. See
+  three codes fall from 0.604 to 0.088, partly because lines 2-3 are no longer
+  stored (slot probe 0.46-0.58 at 6-8 characters). See
   [`results/binding_followup/`](results/binding_followup/README.md).
 
 See the [paper](https://arxiv.org/abs/2608.28609) for the full experiments and

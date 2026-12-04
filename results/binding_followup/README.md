@@ -88,16 +88,20 @@ Code is in `src/latentmem/binding_followup/`:
 - `needs_train.py`, `aggregate.py` and `peek.py` are the study's helper scripts.
 - `historical/` holds the job queues and the stop-rule patch exactly as they ran.
 
-The only edits to the harness relative to the study copy are path handling. Outputs
-default to `results/binding_followup/runs` and checkpoints to `runs/binding_followup`
-(gitignored). The 14 GB GPU cap is now opt-in via `BINDING_GPU_FRACTION`.
+The only edits to the harness relative to the study copy are path handling. Analysis
+JSONs from a rerun default to `results/binding_followup_rerun/runs` (set `BINDING_OUT`
+to change it), so the published `runs/` here is never overwritten; checkpoints go to
+`runs/binding_followup` (gitignored). `summarize.py --results DIR` and
+`aggregate.py DIR` read `DIR/runs` and write their tables to `DIR`; both default to
+this directory. The 14 GB GPU cap is now opt-in via `BINDING_GPU_FRACTION`.
 
 ## Paper number → run → command
 
 Environment: torch 2.10 + cu128, transformers 4.57.6, peft 0.21.2, model
 `Qwen/Qwen2.5-1.5B-Instruct`. Run from the repo root. Training is deterministic
 given the seed. Each `train` writes `runs/binding_followup/<tag>.pt`, and
-`analyze --ckpt runs/binding_followup/<tag>.pt --full` writes `runs/<tag>.json`.
+`analyze --ckpt runs/binding_followup/<tag>.pt --full` writes `<tag>.json` to
+`results/binding_followup_rerun/runs/` (the published copies are in `runs/` here).
 `H=src/latentmem/binding_followup/t3_binding.py`.
 
 | paper number | value | run JSON (`runs/`) | field | train command (`python $H train --chars 6 ...`) |

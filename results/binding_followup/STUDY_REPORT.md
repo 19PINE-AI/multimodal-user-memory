@@ -1,9 +1,9 @@
-> Verbatim copy of the study report behind the binding follow-up (internal name "T3"; the per-line mask is called `--role` / "role-keyed" here), final version with seed 43 and the code-length grid (§9). Paths refer to the study machine; see `README.md` for repo paths (the grid runs are `runs/c{2,4,8}_m{1,2,3}_s42_conv.json`). Notes from checking it against `runs/*.json` (see `PAPER_NUMBERS.md`): (1) in the wrong-code table, the seed-43 "exact (queried)" values for conv r32 / r16 (0.400 / 0.711) are teacher-forced; the greedy values are 0.393 / 0.705, and the paper's Table `tab:bindanalysis` uses greedy. (2) "One-code recall saturates within ~4–6k steps in every run" holds for the two-code models (≤4k); the three-code r32 models reach 0.9 on one-code documents at 7k (s42) and 8.5k (s43). (3) The role M=2 s42 plateau ("~8k") is 7,500 steps in the 500-step curve. (4) In §9, "lines 2–3 are poorly decodable (slot probe 0.35–0.52)" spans the 4- and 8-char three-code latents; for the 6- and 8-char latents, lines 2–3 read at 0.46–0.58 (6-char 0.55 / 0.58, 8-char 0.46 / 0.52).
+> Verbatim copy of the study report behind the binding follow-up (internal name "T3"; the per-line mask is called `--role` / "role-keyed" here), final version with seed 43 and the code-length grid (§9). Paths refer to the study machine (host name and home directory redacted; its working directory is written `<workdir>`); see `README.md` for repo paths (the grid runs are `runs/c{2,4,8}_m{1,2,3}_s42_conv.json`). Notes from checking it against `runs/*.json` (see `PAPER_NUMBERS.md`): (1) in the wrong-code table, the seed-43 "exact (queried)" values for conv r32 / r16 (0.400 / 0.711) are teacher-forced; the greedy values are 0.393 / 0.705, and the paper's Table `tab:bindanalysis` uses greedy. (2) "One-code recall saturates within ~4–6k steps in every run" holds for the two-code models (≤4k); the three-code r32 models reach 0.9 on one-code documents at 7k (s42) and 8.5k (s43). (3) The role M=2 s42 plateau ("~8k") is 7,500 steps in the 500-step curve. (4) In §9, "lines 2–3 are poorly decodable (slot probe 0.35–0.52)" spans the 4- and 8-char three-code latents; for the 6- and 8-char latents, lines 2–3 read at 0.46–0.58 (6-char 0.55 / 0.58, 8-char 0.46 / 0.52).
 
 # T3 — Is AttMem's "binding-limited" latent memory a training-length artifact?
 
 Status: **complete.** Seeds 42 and 43 cover the paper-protocol, converged shared-latent, role-keyed, and rank-16 arms (paper protocol also has seed 44). The code-length grid (chars 2/4/6/8 × M=1/2/3, seed 42, r32) is in §9. Earlier versions are kept as `REPORT_seed42_only.md` and `REPORT_pre_grid.md`.
-Host: `rtx-pro` (RTX PRO 6000 96 GB, shared; T3 was capped at 14 GB with `torch.cuda.set_per_process_memory_fraction(14/96)`).
+Host: one NVIDIA RTX PRO 6000 96 GB, shared; T3 was capped at 14 GB with `torch.cuda.set_per_process_memory_fraction(14/96)`.
 Paper: *Parametric Multimodal User Memory* (arXiv:2608.28609), repo `19PINE-AI/multimodal-user-memory` @ `da749db`.
 
 ## TL;DR
@@ -211,7 +211,7 @@ role M=3 s43:  3k .65/.17/.06  6k .91/.55/.36  12k .96/.66/.48  21k .99/.67/.57 
 
 ## 8. Reproducing every number
 
-Environment (rtx-pro): `cd ~/clean-tests/t3 && . ../.venv/bin/activate` (torch 2.10+cu128, transformers 4.57.6, peft 0.21.2). The harness imports `code_memory.py` from the paper repo checkout at `~/clean-tests/multimodal-user-memory/src/latentmem` (`da749db`). Model: `Qwen/Qwen2.5-1.5B-Instruct` from the HF cache. A copy of the harness and drivers is in `results/T3/code/`. Each command below writes `ckpt/<tag>.pt` (trainable weights + meta; runs since the v7 rule also include the AdamW state), then `analyze` writes `results/T3/<tag>.json`.
+Environment: `cd <workdir>/t3 && . ../.venv/bin/activate` (torch 2.10+cu128, transformers 4.57.6, peft 0.21.2). The harness imports `code_memory.py` from the paper repo checkout at `<workdir>/multimodal-user-memory/src/latentmem` (`da749db`). Model: `Qwen/Qwen2.5-1.5B-Instruct` from the HF cache. A copy of the harness and drivers is in `results/T3/code/`. Each command below writes `ckpt/<tag>.pt` (trainable weights + meta; runs since the v7 rule also include the AdamW state), then `analyze` writes `results/T3/<tag>.json`.
 
 ```bash
 # paper protocol (3k steps, cosine, LoRA r32), 3 seeds  -> §2a
@@ -235,7 +235,7 @@ python t3_binding.py analyze --ckpt ckpt/<tag>.pt --full
 python peek.py "<glob>.json"      # one-line summary per result file
 ```
 
-| number in this report | result JSON (`~/clean-tests/results/T3/`) | checkpoint (`~/clean-tests/t3/`) | stop rule used |
+| number in this report | result JSON (`<workdir>/results/T3/`) | checkpoint (`<workdir>/t3/`) | stop rule used |
 |---|---|---|---|
 | paper protocol, all cells | `c6_m{1,2,3}_s{42,43,44}_paper.json` | `ckpt/c6_m{M}_s{S}_paper.pt` | fixed 3k cosine |
 | shared r32, M=1/2/3, s42 | `c6_m{1,2,3}_s42_conv.json` | `ckpt/c6_m{M}_s42_conv.pt` | loss (M=1) / v7 (M=2) / v8 (M=3) |

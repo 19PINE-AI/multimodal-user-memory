@@ -1,20 +1,34 @@
 """Summarize the binding follow-up runs into small, citable tables (CPU only, no checkpoints).
 
-Reads   results/binding_followup/runs/*.json   (written by `t3_binding.py analyze`)
-Writes  results/binding_followup/summary.csv   one row per run
-        results/binding_followup/curves.csv    in-training eval curve of every run
-        results/binding_followup/PAPER_NUMBERS.md   every binding number quoted in the paper,
-                                                    recomputed from the JSONs
+Reads   DIR/runs/c*.json      run JSONs (written by `t3_binding.py analyze`)
+Writes  DIR/summary.csv       one row per run
+        DIR/curves.csv        in-training eval curve of every run
+        DIR/PAPER_NUMBERS.md  every binding number quoted in the paper, recomputed from the JSONs
 
-Usage:  python3 src/latentmem/binding_followup/summarize.py
+DIR is --results (or $BINDING_RESULTS); the default is the published results/binding_followup,
+for which the outputs are the committed files, regenerated unchanged. For a rerun pass its own
+directory, e.g. --results results/binding_followup_rerun (the default output of t3_binding.py);
+paper numbers whose run is missing there are reported as "missing".
+
+Usage:  python3 src/latentmem/binding_followup/summarize.py [--results DIR]
 """
+import argparse
 import csv
 import json
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-R = ROOT / "results/binding_followup"
+R = Path(os.environ.get("BINDING_RESULTS", ROOT / "results/binding_followup"))
 RUNS = R / "runs"
+
+
+def run_files():
+    """Per-run JSONs only (c<chars>_m<M>_s<seed>...json with a `meta` block); skips aggregates."""
+    for p in sorted(RUNS.glob("c*_m*_s*.json")):
+        d = json.loads(p.read_text())
+        if isinstance(d, dict) and "meta" in d:
+            yield p, d
 
 
 def load(tag):
@@ -40,9 +54,8 @@ def describe(tag, d):
 
 def summary_rows():
     rows = []
-    for p in sorted(RUNS.glob("*.json")):
+    for p, d in run_files():
         tag = p.stem
-        d = json.loads(p.read_text())
         row = describe(tag, d)
         for M in ("1", "2", "3"):
             lm = d["lm"].get(M)
@@ -63,8 +76,8 @@ def summary_rows():
 
 def curve_rows():
     out = []
-    for p in sorted(RUNS.glob("*.json")):
-        for c in json.loads(p.read_text())["meta"].get("curve") or []:
+    for p, d in run_files():
+        for c in d["meta"].get("curve") or []:
             out.append(dict(tag=p.stem, step=c["step"], loss=round(c["loss"], 4),
                             tf_M1=c.get("tf_M1", ""), tf_M2=c.get("tf_M2", ""), tf_M3=c.get("tf_M3", "")))
     return out
@@ -312,8 +325,23 @@ CHECKS += [
 ]
 
 
+def check_value(fn):
+    try:
+        return fn()
+    except FileNotFoundError:
+        return "missing"
+
+
 def main():
+    global R, RUNS
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--results", type=Path, default=R,
+                    help="results dir holding runs/*.json; outputs are written here (default: %(default)s)")
+    R = ap.parse_args().results.resolve()
+    RUNS = R / "runs"
     rows = summary_rows()
+    if not rows:
+        raise SystemExit(f"no run JSONs in {RUNS}")
     with open(R / "summary.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader(); w.writerows(rows)
@@ -326,7 +354,7 @@ def main():
              "`quoted` is the value as written in the paper or study report; `recomputed` is read from the JSON now.", "",
              "| quantity | quoted | recomputed | file (`runs/`) | JSON field |", "|---|---|---|---|---|"]
     for name, quoted, src, field, fn in CHECKS:
-        lines.append(f"| {name} | {quoted} | {fn()} | `{src}` | `{field}` |")
+        lines.append(f"| {name} | {quoted} | {check_value(fn)} | `{src}` | `{field}` |")
     (R / "PAPER_NUMBERS.md").write_text("\n".join(lines) + "\n")
     print(f"wrote summary.csv ({len(rows)} runs), curves.csv ({len(cr)} rows), PAPER_NUMBERS.md ({len(CHECKS)} checks)")
 

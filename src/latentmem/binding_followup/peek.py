@@ -1,6 +1,7 @@
 import json, glob, sys
 from pathlib import Path
-R = Path(__file__).resolve().parents[3] / "results/binding_followup/runs"
+import os
+R = Path(os.environ.get("BINDING_RESULTS", Path(__file__).resolve().parents[3] / "results/binding_followup")) / "runs"
 pat = sys.argv[1]
 for f in sorted(glob.glob(str(R / pat))):
     d = json.load(open(f)); m = d["meta"]; lm = d["lm"]

@@ -128,8 +128,10 @@ python $H analyze --ckpt runs/binding_followup/c6_m2_s42_paper.pt --full
 # trained past the plateau / hard per-line write mask
 python $H train --chars 6 --mmax 2 --seed 42 --conv --steps 40000 --suffix _conv
 python $H train --chars 6 --mmax 3 --seed 42 --conv --steps 40000 --suffix _conv --role
-# all runs, then the CPU-only tables
+# all runs (JSONs go to results/binding_followup_rerun/runs, not the published runs/),
+# then the CPU-only tables for the rerun and for the published results
 bash src/latentmem/binding_followup/run_all.sh
+python3 src/latentmem/binding_followup/summarize.py --results results/binding_followup_rerun
 python3 src/latentmem/binding_followup/summarize.py
 ```
 

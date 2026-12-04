@@ -2,12 +2,17 @@
 # Every training + analysis command behind the binding follow-up (paper Appendix "Binding exact
 # facts in a latent memory"). Run from the repo root. GPU required (~14 GB per run); runs are
 # sequential and each 40k-step run takes on the order of 1-2 h. Outputs: runs/binding_followup/*.pt
-# (gitignored) and results/binding_followup/runs/*.json. Then: python3 .../summarize.py
+# (gitignored) and $BINDING_OUT/*.json, by default results/binding_followup_rerun/runs/ -- NOT the
+# published results/binding_followup/runs/, which this script never touches unless BINDING_OUT
+# points there. Compare against the published JSONs rather than overwrite them: e.g. the published
+# seed-42 rank-32 two-code run (c6_m2_s42_conv) used the earlier accuracy-only "v7" stop rule
+# (results/binding_followup/README.md), whereas the command below uses the current rule.
 # Seeds: the study ran the 3k arm on 42/43/44 and everything else on 42/43. The seed-42 rank-16
 # reference runs (*.r16) came from an earlier harness revision; seed 43 used the commands below.
 set -eu
 H=src/latentmem/binding_followup/t3_binding.py
 CK=${BINDING_CKPT:-runs/binding_followup}
+export BINDING_OUT=${BINDING_OUT:-results/binding_followup_rerun/runs}
 SEEDS_LONG=${SEEDS_LONG:-42 43}
 ana() { python "$H" analyze --ckpt "$CK/$1.pt" --full; }
 
@@ -40,4 +45,6 @@ for C in 2 4 8; do
     python "$H" train --chars $C --mmax $M --seed 42 --conv --steps 40000 --suffix _conv; ana c${C}_m${M}_s42_conv
   done
 done
-python3 src/latentmem/binding_followup/summarize.py
+# tables for this rerun, written next to its runs/ (paper numbers whose run is not rerun here,
+# e.g. the seed-42 *.r16 reference runs, are reported as "missing")
+python3 src/latentmem/binding_followup/summarize.py --results "$(dirname "$BINDING_OUT")"

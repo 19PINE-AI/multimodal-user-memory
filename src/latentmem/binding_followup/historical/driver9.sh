@@ -2,7 +2,7 @@
 # T3 queue with accuracy-based stop for M>=2 (loss rule kept for M=1). LoRA r32.
 # Key block seeds 42,43 (c6 M=1/2/3 + role M=2/3), then grid c2/4/8 x M1/2/3 seed 42.
 set -u
-cd ~/clean-tests/t3; . ../.venv/bin/activate; mkdir -p logs
+cd "${T3_WORKDIR:?set T3_WORKDIR to the study working directory}/t3"; . ../.venv/bin/activate; mkdir -p logs
 while pgrep -f "python t3_binding" >/dev/null; do sleep 30; done
 ana() { tag=$1; [ -f ../results/T3/$tag.json ] || python t3_binding.py analyze --ckpt ckpt/$tag.pt --full > logs/analyze_$tag.log 2>&1 || echo "ANALYZE FAIL $tag"; echo "done $tag $(date +%T)"; }
 run() { tag=$1; cap=$2; shift 2
